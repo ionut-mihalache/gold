@@ -1,42 +1,41 @@
+import argparse
+import os
 import sys
-from antlr4 import *
 
-from classes.DescriptionNode import DescriptionNode
+from antlr4 import CommonTokenStream, FileStream
+
 from grammars.gen.GOLDLexer import GOLDLexer
 from grammars.gen.GOLDParser import GOLDParser
 from visitors.GOLDParserBaseVisitor import GOLDParserBaseVisitor
-from visitors.GenerationVisitor import GenerationVisitor
-from visitors.PrintVisitor import PrintVisitor
+import pipeline
 
-DESCRIPTION_DIR = "descriptions"
 
-def get_parser(filename):
-    input_stream = FileStream(filename)
-    lexer = GOLDLexer(input_stream)
-    stream = CommonTokenStream(lexer)
-
-    return GOLDParser(stream)
+def parse(path):
+    parser = GOLDParser(CommonTokenStream(GOLDLexer(FileStream(path, encoding="utf-8"))))
+    tree = parser.description()
+    if parser.getNumberOfSyntaxErrors() > 0:
+        return None
+    return GOLDParserBaseVisitor().visit(tree)
 
 
 def main():
-    argc: int = len(sys.argv)
-    if len(sys.argv) < 2:
-        print("Not enough command line parameters.")
-        print("At least description file should be provided.")
-        print("<python> gold.py <file1_path>.gold <file2_path>.gold ...")
-        exit(1)
+    ap = argparse.ArgumentParser(description="GOLD compiler and synchronizer")
+    ap.add_argument("files", nargs="+", help="GOLD specification files")
+    ap.add_argument("--dir", default="descriptions",
+                    help="directory containing the specification files (default: descriptions)")
+    ap.add_argument("--check", action="store_true",
+                    help="do not write; exit 2 if any managed region is out of date (for CI)")
+    args = ap.parse_args()
 
-    for i in range(1, argc):
-        parser = get_parser(DESCRIPTION_DIR + "/" + sys.argv[i])
-        tree = parser.description()
-        base_visitor = GOLDParserBaseVisitor()
-        root_node: DescriptionNode = base_visitor.visit(tree)
+    roots = []
+    for name in args.files:
+        root = parse(os.path.join(args.dir, name))
+        if root is None:
+            print(f"error: syntax errors in {name}. No file was modified.")
+            sys.exit(1)
+        roots.append(root)
 
-        print_visitor = PrintVisitor()
-        generation_visitor = GenerationVisitor()
-
-        root_node.accept(print_visitor)
-        root_node.accept(generation_visitor)
+    sys.exit(pipeline.run(roots, check=args.check))
 
 
 if __name__ == "__main__":

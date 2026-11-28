@@ -1,6 +1,7 @@
 from abc import ABC
 
 from abstract_classes.Visitor import Visitor
+from backends import BACKENDS
 from classes.BodyNode import BodyNode
 from classes.ConstDefinitionNode import ConstDefinitionNode
 from classes.DescriptionBlockNode import DescriptionBlockNode
@@ -11,14 +12,25 @@ from classes.HeaderNode import HeaderNode
 from classes.LanguageNode import LanguageNode
 from classes.TypeNode import TypeNode
 from classes.TypesNode import TypesNode
+from semantic.SemanticAnalyzer import markers_for
+from sync.Synchronizer import apply_regions, locate_regions
 
 
 class GenerationVisitor(Visitor, ABC):
+    """Generates code and computes the new content of every target file.
+
+    Nothing is written here: the result is collected in `planned`
+    (path -> list of lines) so that the caller can write all files only after
+    every region has been generated, or compare them in --check mode.
+    The AST must have passed SemanticAnalyzer beforehand.
+    """
 
     def __init__(self):
         self.__description_block_node: DescriptionBlockNode | None = None
         self.__curr_language_node: LanguageNode | None = None
         self.__code_lines: list[str] | None = None
+        self.original: dict[str, list[str]] = {}
+        self.planned: dict[str, list[str]] = {}
 
     def visit_description_node(self, node: DescriptionNode):
         for block in node.get_description_blocks():
@@ -35,7 +47,6 @@ class GenerationVisitor(Visitor, ABC):
 
     def visit_language_node(self, node: LanguageNode):
         self.__curr_language_node = node
-
         self.__code_lines = self.visit_body_node(node.get_body_node())
         self.visit_files_node(node.get_files_node())
         self.__code_lines = None
@@ -45,55 +56,16 @@ class GenerationVisitor(Visitor, ABC):
             self.visit_file_node(file)
 
     def visit_file_node(self, node: FileNode):
-        if self.__description_block_node is None or self.__code_lines is None:
-            return
+        path = node.get_name()
+        if path not in self.planned:
+            with open(path, encoding="utf-8") as f:
+                self.original[path] = f.readlines()
+            self.planned[path] = list(self.original[path])
 
-        begin_block = node.get_start_block() + "(" + self.__description_block_node.get_name() + ")"
-        end_block = node.get_end_block() + "(" + self.__description_block_node.get_name() + ")"
-
-        with open(node.get_name(), "r+") as f:
-            f_lines = f.readlines()
-
-            indices: list[list] = []
-            block_stack = []
-            for idx, elem in enumerate(f_lines):
-                if begin_block in elem:
-                    block_stack.append(elem)
-                    indices.append([idx, -1, -1])
-                    continue
-                if end_block in elem:
-                    if len(block_stack) == 0:
-                        print("The " + node.get_name() + " is not properly constructed for GOLD generation")
-                        print("End block " + elem.strip(" \n") + " has no begin block")
-                        continue
-
-                    block_stack_top = block_stack[-1]
-                    if begin_block not in block_stack_top:
-                        print("The " + node.get_name() + " is not properly constructed for GOLD generation")
-                        print("End block " + elem.strip(" \n") + " has no begin block")
-                        continue
-
-                    begin_block_line = block_stack.pop()
-                    indices[-1][1] = idx
-                    indices[-1][2] = len(begin_block_line) - len(begin_block_line.lstrip())
-
-            if len(block_stack) != 0:
-                print("The " + node.get_name() + " is not properly constructed for GOLD generation")
-                print("Begin block " + block_stack[-1].strip(" \n") + " has no end block")
-                return
-
-            # Remove lines contained by the beginning and end block, and insert line in code
-            indices.reverse()
-            self.__code_lines.reverse()
-            for (start_line, end_line, column) in indices:
-                f_lines = f_lines[:start_line + 1] + f_lines[end_line:]
-                for line in self.__code_lines:
-                    f_lines.insert(start_line + 1, " " * column + line + "\n")
-
-            # set cursor back at the start of the file
-            f.seek(0)
-            f.truncate(0)
-            f.writelines(f_lines)
+        begin, end = markers_for(node, self.__description_block_node.get_name())
+        lines = self.planned[path]
+        regions = locate_regions(lines, begin, end, path)
+        self.planned[path] = apply_regions(lines, regions, self.__code_lines)
 
     def visit_types_node(self, node: TypesNode):
         pass
@@ -102,25 +74,14 @@ class GenerationVisitor(Visitor, ABC):
         pass
 
     def visit_body_node(self, node: BodyNode):
-        res: list[str] = []
-        for definition in node.get_definitions():
-            res.append(self.visit_definition_node(definition))
-
-        return res
+        return [self.visit_definition_node(d) for d in node.get_definitions()]
 
     def visit_definition_node(self, node):
         if type(node) is ConstDefinitionNode:
             return self.__visit_const_node(node)
+        raise NotImplementedError(f"unsupported definition {type(node).__name__}")
 
     def __visit_const_node(self, node: ConstDefinitionNode):
-        curr_lang_node = self.__curr_language_node
-        if curr_lang_node is None:
-            return ""
-
-        language = curr_lang_node.get_name()
-        definition_type: TypeNode = self.__curr_language_node.lookup_type_id(node.get_type())
-
-        if language == "php" or language == "js":
-            return definition_type.get_orig_name() + " " + node.get_name() + " = " + node.get_value() + ";"
-        else:
-            print(language + " generation not supported")
+        language = self.__curr_language_node.get_name()
+        construct = self.__curr_language_node.lookup_type_id(node.get_type()).get_orig_name()
+        return BACKENDS[language]["const"](construct, node.get_name(), node.get_value())
