@@ -2,12 +2,12 @@
      <img alt="logo" src="doc/assets/logo.png" width="75%" align="center"/>
 </p>
 
-# General Objects Language Description #
+# General Objects Language Description
 
 **General Objects Language Description** (*__GOLD__*) is a **describing** language that can be used to describe common patterns 
 in applications that are implemented using multiple programming languages (e.g. frontend - backend for web application).
 
-## Language properties and description ##
+## Language properties and description
 The main component of the language is the __block__ or __object__ and the main action is the __description__.
 
 The current version of the __GOLD__ language defines the following blocks that can be used for description:
@@ -18,7 +18,7 @@ The current version of the __GOLD__ language defines the following blocks that c
 * __files__: this block is part of the __language__ block. It is used to describe all the files paths for a language, as well as the start and the end for inserting the __body__ block contents.
 * __types__: this block is part of the __language__ block. It is used to describe the common __GOLD__ types using language specific types.
 
-### *GOLD* blocks details ###
+### *GOLD* blocks details
 
 The __description__ is the most important block of the *__GOLD__* language, it contains all the other blocks and a *__GOLD__* file can have multiple __description__ blocks.
 
@@ -68,3 +68,14 @@ description __description_block_name__ {
 ```
 The current common patterns supported are focused on common constants that are needed in different programming languages.
 The supported programming languages are *PHP* and *Javascript*.
+
+## Usage
+```
+make build                                          # generate parser
+python3 gold.py file.gold                           # sync files (specs read from descriptions/)
+python3 gold.py --dir examples user_roles.gold      # run the bundled example
+python3 gold.py --check file.gold                   # CI: exit 2 if regions are out of date
+make test                                           # run the test suite
+```
+
+All specifications and target files are validated before anything is written; on any error no file is modified (exit 1).

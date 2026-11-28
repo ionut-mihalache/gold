@@ -1,0 +1,33 @@
+description user_roles {
+    header {
+        language php {
+            files {
+                [
+                    "examples/Roles.php",
+                    __BEGIN_GOLD__,
+                    __END_GOLD__
+                ];
+            };
+            types {
+                public_const = t<public const>;
+            };
+        };
+        language js {
+            files {
+                [
+                    "examples/roles.ts",
+                    __BEGIN_GOLD__,
+                    __END_GOLD__
+                ];
+            };
+            types {
+                public_const = t<export const>;
+            };
+        };
+    };
+    body {
+        public_const ADMIN = v<'admin'>;
+        public_const EDITOR = v<'editor'>;
+        public_const MAX_SESSIONS = v<5>;
+    };
+};

@@ -93,6 +93,25 @@ add_custom_target(run
     USES_TERMINAL
 )
 
+add_custom_target(check
+    DEPENDS generate
+    COMMAND "${CMAKE_COMMAND}" -E env
+            "PYTHONPATH=${CMAKE_SOURCE_DIR}"
+            "${Python3_EXECUTABLE}"
+            "${CMAKE_SOURCE_DIR}/gold.py"
+            --check
+            ${DESCRIPTION_ARGS}
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    USES_TERMINAL
+)
+
+add_custom_target(test
+    COMMAND "${Python3_EXECUTABLE}" -m unittest discover
+            -s unit_tests -t . -v
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    USES_TERMINAL
+)
+
 add_custom_target(clean-generated
     COMMAND "${CMAKE_COMMAND}" -E remove_directory "${GRAMMARS_OUTPUT_DIR}"
 
