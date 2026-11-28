@@ -109,10 +109,8 @@ The idea behind GOLD goes well beyond PHP and JavaScript constants. With communi
 |---|---|
 | **New target languages**, starting with TypeScript and Python | Opens GOLD to many more projects |
 | **Enum support** in the grammar and generator | The most requested kind of shared definition after constants |
-| **A test suite** with `pytest` | Makes it safe to add features |
 | **Example projects**: a small PHP + JS app that uses GOLD | Shows newcomers the full workflow |
 | **VS Code syntax highlighting** for `.gold` files | Makes writing descriptions more pleasant |
-| **A CI "up to date" check** | Lets teams rely on GOLD in real projects |
 | **Better error messages** with line numbers | Helps people fix their `.gold` files quickly |
 
 If you build something with GOLD, big or small, **we'd love to hear about it!** Open an issue or a pull request to add your project to this page.

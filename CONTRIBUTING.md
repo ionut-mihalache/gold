@@ -11,7 +11,7 @@ By participating, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 - **Add support for a new target language**: Python, TypeScript, Java, Go, C/C++ and more
 - **Extend the language**: new constructs beyond constants (enums, structures, …)
 - **Improve the documentation**: README, tutorials, example `.gold` files
-- **Add tests**: the project doesn't have an automated test suite yet
+- **Add tests**: extend `unit_tests/`
 - **Fix bugs or improve the generator**
 
 Looking for inspiration? See **[What can you build with GOLD?](doc/USE_CASES.md)** for use cases and project ideas.

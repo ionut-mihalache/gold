@@ -13,7 +13,8 @@ This guide covers everything you need to build, run and change GOLD. For the con
 1. `gold.py` reads each `.gold` file from the `descriptions/` directory.
 2. The ANTLR-generated lexer and parser (from `grammars/*.g4`) produce a parse tree.
 3. `visitors/GOLDParserBaseVisitor.py` converts the parse tree into GOLD's own node classes (`classes/`).
-4. `visitors/PrintVisitor.py` prints the tree, and `visitors/GenerationVisitor.py` writes the generated code into each target file, between the start and end markers.
+4. semantic/SemanticAnalyzer.py validates all specs and target files (types, files, markers). On error, nothing is written.
+5. visitors/GenerationVisitor.py computes new file contents in memory using backends/; pipeline.py writes them (or only compares, with --check).
 
 ## Project layout
 
@@ -70,6 +71,8 @@ The compose file mounts the repository from `../../../gold`, so your clone must 
 make build                          # generate the lexer and parser into grammars/gen/
 make run                            # run on every file in descriptions/
 make run FILES="example.gold"       # run on specific files
+make check                          # run CI check
+make test                           # run unit tests
 make clean                          # remove grammars/gen/
 ```
 
@@ -79,6 +82,8 @@ make clean                          # remove grammars/gen/
 cmake -B build
 cmake --build build --target generate           # generate the lexer and parser
 cmake --build build --target run                # run on every *.gold in descriptions/
+cmake --build build --target check              # run CI check
+cmake --build build --target test               # run unit tests
 cmake --build build --target clean-generated    # remove grammars/gen/
 ```
 
